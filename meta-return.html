@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; img-src data:; script-src 'sha256-Fh48/3kaZebyVtg8r80ih9FEjShlkdQWfhEC/NSLK5s='; style-src 'sha256-Cv9ejqpnIMG6GKKb1KbYS3VrTyxDfnE8yCDhvbH8p7M='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; img-src data:; script-src 'sha256-+1TqulHkQjtolF3Z87FLfdMF8Dq5eVd3KOfotsTqv68='; style-src 'sha256-0Z2Og4F0zj9Gd7LtrT0WXUph7rkj8ZzvT09aigJp0Dk='">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
@@ -27,6 +27,9 @@ button:hover{background:#ecece9}#copy:hover{background:#393940}
 :focus-visible{outline:3px solid #1373cc;outline-offset:4px}
 aside{border-top:1px solid #d7d7d3;margin:1.65rem 0 0;padding-top:.375rem;color:#55545b;font-size:.96rem}
 .offscreen{position:fixed;top:0;left:-9999px;opacity:0}
+#manual input{display:block;width:min(100%,32ch);padding:.7rem;border:1px solid #a9a7a0;border-radius:.4rem;font:1rem/1.5 monospace;background:white;color:#212122}
+#manual label{display:block;font-weight:600;margin:.5rem 0}
+#manual[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -39,7 +42,13 @@ aside{border-top:1px solid #d7d7d3;margin:1.65rem 0 0;padding-top:.375rem;color:
 <section id="actions" hidden>
 <div class="buttons">
 <button id="copy" type="button">Copy private return URL</button>
+<button id="select" type="button" aria-expanded="false" aria-controls="manual">Select for manual copy</button>
 <button id="clear" type="button">Clear this page</button>
+</div>
+<div id="manual" hidden>
+<label for="result">Private return URL</label>
+<input id="result" type="text" readonly autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="instructions">
+<p id="instructions">Press Ctrl+C or ⌘C, then paste into ClipVolley on this PC. The field clears in 30 seconds or when you leave this tab.</p>
 </div>
 <p role="status" id="feedback" aria-live="polite"></p>
 </section>
@@ -85,7 +94,32 @@ aside{border-top:1px solid #d7d7d3;margin:1.65rem 0 0;padding-top:.375rem;color:
   }
   const copy = find('copy');
   let active = true;
+  const field = find('result');
+  const select = find('select');
+  let timeout;
+  function hideField() {
+    clearTimeout(timeout);
+    field.value = '';
+    find('manual').hidden = true;
+    select.setAttribute('aria-expanded', 'false');
+    select.textContent = 'Select for manual copy';
+  }
+  select.addEventListener('click', () => {
+    if (!active || !find('manual').hidden) { hideField(); return; }
+    find('feedback').textContent = '';
+    field.value = result;
+    find('manual').hidden = false;
+    select.setAttribute('aria-expanded', 'true');
+    select.textContent = 'Hide private URL';
+    field.focus();
+    field.select();
+    field.scrollLeft = 0;
+    timeout = setTimeout(hideField, 30000);
+  });
+  field.addEventListener('click', () => field.select());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideField(); });
   function clear() {
+    hideField();
     active = false;
     result = '';
     find('actions').hidden = true;
@@ -97,6 +131,7 @@ aside{border-top:1px solid #d7d7d3;margin:1.65rem 0 0;padding-top:.375rem;color:
   find('clear').addEventListener('click', clear);
   copy.addEventListener('click', async () => {
     if (!active) return;
+    hideField();
     let ok = false;
     try { await navigator.clipboard.writeText(result); ok = true; }
     catch {
@@ -113,8 +148,8 @@ aside{border-top:1px solid #d7d7d3;margin:1.65rem 0 0;padding-top:.375rem;color:
     }
     if (!active) return;
     find('feedback').textContent = ok ?
-      'Copied. Paste in ClipVolley and choose Check sign-in. Then clear your clipboard history.' :
-      'Copy is blocked. Allow copying in your browser or start over in a browser that supports clipboard access.';
+      'Paste in ClipVolley and choose Check sign-in. If nothing appears, use Select for manual copy. Then clear your clipboard history.' :
+      'If copying is blocked, choose Select for manual copy.';
   });
   announce('Finish in ClipVolley', 'If you started this sign-in, copy the return URL below and paste it into the same ClipVolley window. Choose Check sign-in and verify the account before you save.');
   find('actions').hidden = false;
