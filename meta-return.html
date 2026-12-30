@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; img-src data:; script-src 'sha256-+1TqulHkQjtolF3Z87FLfdMF8Dq5eVd3KOfotsTqv68='; style-src 'sha256-0Z2Og4F0zj9Gd7LtrT0WXUph7rkj8ZzvT09aigJp0Dk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; img-src data:; script-src 'sha256-WmBjS8HthYeRcbIuQeUQ2xUnJGx5jDHglP/LkpngRZ0='; style-src 'sha256-0Z2Og4F0zj9Gd7LtrT0WXUph7rkj8ZzvT09aigJp0Dk='">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
@@ -77,12 +77,13 @@ aside{border-top:1px solid #d7d7d3;margin:1.65rem 0 0;padding-top:.375rem;color:
   if (!input.size && !source.hash) return;
   const code = input.get('code') || '';
   const state = input.get('state') || '';
+  // Meta appends #_ to Threads returns and #_=_ to some Facebook returns.
   if (!/^https:$/.test(source.protocol) || source.username || source.password ||
       source.pathname !== '/clipvolley-results/meta-return.html' ||
       source.href.length > 12000 || input.getAll('code').length !== 1 ||
       input.getAll('state').length !== 1 || !/^[!-~]{1,5000}$/.test(code) ||
       !/^[A-Za-z0-9_-]{32,128}$/.test(state) || input.has('access_token') ||
-      (source.hash && source.hash !== '#_=_')) {
+      (source.hash && source.hash !== '#_=_' && source.hash !== '#_')) {
     announce('Start a fresh sign-in', 'This page did not receive the expected result. Return to ClipVolley and choose Start over.');
     return;
   }
