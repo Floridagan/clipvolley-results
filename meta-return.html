@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; img-src data:; script-src 'sha256-Fh48/3kaZebyVtg8r80ih9FEjShlkdQWfhEC/NSLK5s='; style-src 'sha256-Cv9ejqpnIMG6GKKb1KbYS3VrTyxDfnE8yCDhvbH8p7M='">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Meta sign-in · ClipVolley</title>
+<style>
+:root{font:normal 100%/1.55 "Segoe UI",Arial,sans-serif;background:#f8f8f6;color:#17171c}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(90%,38rem);margin:clamp(2rem,10vh,7rem) auto}
+header{display:flex;align-items:center;gap:.65rem;font-size:1.36rem;letter-spacing:-.055em;font-weight:740;line-height:1.2;padding-bottom:1.375rem;border-bottom:1px solid #d7d7d3}
+header small{font-size:1em;font-weight:420}
+h1{font-size:clamp(2.18rem,7.5vw,3.4rem);letter-spacing:-.065em;line-height:1.05;margin:.53em 0 .35em}
+p{margin:1rem 0}
+.service{color:#605d68;font-size:.96rem;font-weight:600;margin-top:2rem}
+#next{color:#3e3e47;font-size:1.15rem}
+.buttons{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.7rem 0 .8rem}
+button{font:inherit;font-weight:620;padding:.78em 1.1em;cursor:pointer;border-radius:.58rem;border:1px solid #d7d7d3;background:transparent;color:inherit}
+#copy{color:white;border-color:#17171c;background:#17171c}
+button:hover{background:#ecece9}#copy:hover{background:#393940}
+#feedback{color:#11604f;font-size:1rem;font-weight:620;min-height:1.55em}
+:focus-visible{outline:3px solid #1373cc;outline-offset:4px}
+aside{border-top:1px solid #d7d7d3;margin:1.65rem 0 0;padding-top:.375rem;color:#55545b;font-size:.96rem}
+.offscreen{position:fixed;top:0;left:-9999px;opacity:0}
+</style>
+</head>
+<body>
+<main>
+<header><svg aria-hidden="true" width="37" height="37" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#ff7259"/><path fill="#fff" d="M7 14H21L30 32L23 46Z"/><path fill="#15151b" d="M42 14H57L37 53H22Z"/></svg><span>ClipVolley <small>Results</small></span></header>
+<p class="service">Facebook, Instagram &amp; Threads</p>
+<h1 id="title">Start in ClipVolley</h1>
+<p id="next">This page receives a one-time response from Meta. To connect a profile or Page, open Accounts or Posting in ClipVolley and start a sign-in there.</p>
+<noscript>Enable JavaScript and restart the sign-in in ClipVolley. Close this tab without sharing the address.</noscript>
+<section id="actions" hidden>
+<div class="buttons">
+<button id="copy" type="button">Copy private return URL</button>
+<button id="clear" type="button">Clear this page</button>
+</div>
+<p role="status" id="feedback" aria-live="polite"></p>
+</section>
+<aside><p><strong>Keep the return URL private.</strong> Never send it in a message, paste it into another site or share it with support. Only ClipVolley on the PC that started this sign-in can check the result.</p>
+<p>Finish within ten minutes of starting in ClipVolley. If the request has expired, close this tab and start again.</p></aside>
+</main>
+<script>
+(() => {
+  'use strict';
+  const source = new URL(window.location.href);
+  const input = source.searchParams;
+  const base = source.origin + source.pathname;
+  const find = id => document.getElementById(id);
+  const announce = (headline, detail) => {
+    find('title').textContent = headline;
+    find('next').textContent = detail;
+  };
+  // Clear the address bar before the user leaves the page or follows a link.
+  try { history.replaceState(null, '', source.pathname); }
+  catch { location.replace(source.pathname); return; }
+  if (window.top !== window.self) return;
+  if (input.has('error') || input.has('error_reason') || input.has('error_code')) {
+    announce('Sign-in stopped', 'No result was copied. Return to ClipVolley and start again if you want to grant access.');
+    return;
+  }
+  if (!input.size && !source.hash) return;
+  const code = input.get('code') || '';
+  const state = input.get('state') || '';
+  if (!/^https:$/.test(source.protocol) || source.username || source.password ||
+      source.pathname !== '/clipvolley-results/meta-return.html' ||
+      source.href.length > 12000 || input.getAll('code').length !== 1 ||
+      input.getAll('state').length !== 1 || !/^[!-~]{1,5000}$/.test(code) ||
+      !/^[A-Za-z0-9_-]{32,128}$/.test(state) || input.has('access_token') ||
+      (source.hash && source.hash !== '#_=_')) {
+    announce('Start a fresh sign-in', 'This page did not receive the expected result. Return to ClipVolley and choose Start over.');
+    return;
+  }
+  // Construct only what the local app needs. Never echo arbitrary response fields.
+  let result = base + '?' + new URLSearchParams({code, state}).toString();
+  if (result.length > 12000) {
+    announce('Start a fresh sign-in', 'The response was too long. Please start again in ClipVolley.');
+    return;
+  }
+  const copy = find('copy');
+  let active = true;
+  function clear() {
+    active = false;
+    result = '';
+    find('actions').hidden = true;
+    find('feedback').textContent = '';
+    announce('Return page cleared', 'For another connection, start a new sign-in from ClipVolley. If you copied the result, clear your clipboard and any clipboard history when finished.');
+  }
+  window.addEventListener('pagehide', clear, {once:true});
+  setTimeout(clear, 600000);
+  find('clear').addEventListener('click', clear);
+  copy.addEventListener('click', async () => {
+    if (!active) return;
+    let ok = false;
+    try { await navigator.clipboard.writeText(result); ok = true; }
+    catch {
+      // Browser permission can block the clipboard API. Select text only for this click.
+      const tmp = document.createElement('textarea');
+      tmp.setAttribute('aria-hidden','true');
+      tmp.className = 'offscreen';
+      tmp.readOnly = true;
+      tmp.value = result;
+      document.body.appendChild(tmp);
+      try { tmp.select(); ok = document.execCommand('copy'); }
+      catch { ok = false; }
+      finally { tmp.value = ''; tmp.remove(); copy.focus(); }
+    }
+    if (!active) return;
+    find('feedback').textContent = ok ?
+      'Copied. Paste in ClipVolley and choose Check sign-in. Then clear your clipboard history.' :
+      'Copy is blocked. Allow copying in your browser or start over in a browser that supports clipboard access.';
+  });
+  announce('Finish in ClipVolley', 'If you started this sign-in, copy the return URL below and paste it into the same ClipVolley window. Choose Check sign-in and verify the account before you save.');
+  find('actions').hidden = false;
+})();
+</script>
+</body>
+</html>
